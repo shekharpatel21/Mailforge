@@ -1,0 +1,9 @@
+.cut{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nowrap{white-space:nowrap}
+table.t th.num,table.t td.num{text-align:right;font-variant-numeric:tabular-nums}
+.warn-t{color:var(--warn,#b45309);font-weight:600}
+.issues{margin:6px 0 0;padding-left:18px}
+.cmt{padding:8px 10px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:4px;word-break:break-word}
+.cmt.done{opacity:.6}
+.card .bar>i{transition:width .4s ease}
+@media (max-width:900px){.cut{max-width:180px}}

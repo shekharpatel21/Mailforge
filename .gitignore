@@ -1,0 +1,22 @@
+# Dependencies and build output (rebuild with: npm install && npm run build)
+node_modules/
+dist/
+
+# Your data: contacts, messages, SMTP password, DKIM private keys, sessions. NEVER commit this.
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Local environment / secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

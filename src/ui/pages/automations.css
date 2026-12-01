@@ -1,0 +1,15 @@
+/* automation flow editor extras */
+.fnode.bad{border-color:var(--bad,#e03131)!important}
+.fnode .warn-b{position:absolute;top:-9px;left:-9px;width:20px;height:20px;border-radius:50%;background:var(--bad,#e03131);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.fmenu{left:30px;top:-10px;right:auto;width:210px;z-index:30}
+.flow-err{margin:8px 14px 0}
+.flow-probs{margin:8px 14px 0;padding:10px 14px;border:1px solid var(--bad,#e03131);border-radius:8px;background:rgba(224,49,49,.08)}
+.flow-probs ul{margin:6px 0 0;padding-left:18px}
+.flow-probs button.link{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;font:inherit;text-decoration:underline}
+.probs-btn{border-color:var(--bad,#e03131);color:var(--bad,#e03131)}
+.runlog{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto}
+.runlog li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.runlog .log-error{color:var(--bad,#e03131)}
+.runlog .log-skip,.runlog .log-warn{color:var(--warn,#b45309)}
+.fnode:focus-visible,.fadd:focus-visible,.flow-probs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:800px){.ed-body{flex-direction:column}.ed-props{width:auto;border-left:0;border-top:1px solid var(--line);max-height:50vh}.ed-canvas{min-height:260px}}

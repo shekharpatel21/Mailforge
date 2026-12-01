@@ -1,0 +1,35 @@
+{
+  "name": "mailforge",
+  "version": "0.1.0",
+  "description": "Local-first email platform: campaigns, transactional API, SMTP, automation. No cloud needed.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --no-warnings dist/server.mjs",
+    "dev": "tsx --no-warnings src/server/server.ts",
+    "build": "node scripts/build.mjs",
+    "test": "node --no-warnings --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.25.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  },
+  "license": "MIT",
+  "keywords": [
+    "email",
+    "newsletter",
+    "smtp",
+    "self-hosted",
+    "email-marketing",
+    "transactional-email"
+  ]
+}
