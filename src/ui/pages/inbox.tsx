@@ -21,17 +21,17 @@ export function InboxPage({ id }: { id?: string }) {
   const selId = id ? Number(id) : rows[0]?.id;
   return <>
     <div className="page-h"><div className="grow"><h1>Local inbox</h1><div className="muted">Every message Mailforge handled <Badge kind={live ? 'ok' : ''}>{live ? 'live' : 'offline'}</Badge></div></div><HelpButton topic="inbox" /></div>
-    <div className="card"><div className="toolbar"><input className="inp" placeholder="Search recipient / subject…" aria-label="Search messages" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+    <div className={`card inbox-card ${id ? 'has-sel' : ''}`}><div className="toolbar"><input className="inp" placeholder="Search recipient / subject…" aria-label="Search messages" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
       <select className="inp" aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{['queued', 'sent', 'delivered', 'failed', 'bounced', 'blocked', 'sandbox'].map((s) => <option key={s}>{s}</option>)}</select>
       <select className="inp" aria-label="Source" value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }}><option value="">All sources</option>{['api', 'smtp', 'campaign', 'automation', 'test'].map((s) => <option key={s}>{s}</option>)}</select>
       <Button size="sm" onClick={list.reload}>Refresh</Button></div>
-      <div className="split">
+      <div className={`split ${id ? 'has-sel' : ''}`}>
         <div className="lst">{list.error && !list.data ? <div style={{ padding: 12 }}><ErrorBox error={list.error} onRetry={list.reload} /></div> : !list.data ? <Loading /> : rows.length === 0 ? <Empty title="No messages yet">Send from the Developer playground or a campaign.</Empty> :
           <>{rows.map((m: any) => <div key={m.id} className={`mrow ${m.id === selId ? 'sel' : ''} ${fresh.has(m.id) ? 'fresh' : ''}`} role="button" tabIndex={0} onClick={() => nav(`/inbox/${m.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/inbox/${m.id}`)}>
             <div className="row"><b className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.to_email}</b><StatusBadge s={m.status} /></div>
             <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.subject || '(no subject)'}</div><div className="muted sm">{m.source} · {fmtDate(m.created_at)}</div></div>)}
             <Pager page={page} limit={limit} total={totalOf(list.data)} onPage={setPage} /></>}</div>
-        <div className="det">{selId ? <Detail id={selId} onChanged={list.reload} /> : <Empty title="Select a message" />}</div>
+        <div className="det"><button type="button" className="btn sm m-only det-back" onClick={() => nav('/inbox')}>← All messages</button>{selId ? <Detail id={selId} onChanged={list.reload} /> : <Empty title="Select a message" />}</div>
       </div></div></>;
 }
 

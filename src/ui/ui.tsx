@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, createContext, useContext } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
+import type React from 'react';
 import { ApiError, onToast, toast } from './api';
 
 export const I = {
@@ -120,7 +121,35 @@ export function Confirm({ title, text, onYes, onNo, yes = 'Delete' }: { title: s
   return <Modal title={title} onClose={onNo} footer={<><Button onClick={onNo}>Cancel</Button><Button variant="primary" onClick={onYes}>{yes}</Button></>}><div>{text}</div></Modal>;
 }
 export function Tabs({ tabs, value, onChange }: { tabs: [string, ReactNode][]; value: string; onChange: (v: string) => void }) {
-  return <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={k === value} className={k === value ? 'on' : ''} onClick={() => onChange(k)}>{l}</button>)}</div>;
+  const ref = useRef<HTMLDivElement>(null); const [more, setMore] = useState('');
+  const check = useCallback(() => { const el = ref.current; if (!el) return; const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2; setMore(l && r ? 'more-l more-r' : l ? 'more-l' : r ? 'more-r' : ''); }, []);
+  useEffect(() => { const el = ref.current; const on = el?.querySelector<HTMLElement>('[aria-selected=true]'); if (el && on && (on.offsetLeft < el.scrollLeft || on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollLeft = on.offsetLeft - 16; check(); }, [value, check]);
+  useEffect(() => { window.addEventListener('resize', check); return () => window.removeEventListener('resize', check); }, [check]);
+  return <div className={`tabs ${more}`} role="tablist" ref={ref} onScroll={check}>{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={k === value} className={k === value ? 'on' : ''} onClick={() => onChange(k)}>{l}</button>)}</div>;
+}
+
+/**
+ * Copies each table column header into its cells (data-label) so phones can show tables as
+ * labelled cards (see "stacked tables" in styles.css). Runs for every table the app renders.
+ */
+export function useTableLabels() {
+  useEffect(() => {
+    let raf = 0;
+    const run = () => {
+      raf = 0;
+      Array.from(document.querySelectorAll('table.t')).forEach((t) => {
+        const heads = Array.from(t.querySelectorAll(':scope > thead th')).map((th) => (th.textContent ?? '').trim());
+        if (!heads.length) return;
+        Array.from(t.querySelectorAll(':scope > tbody > tr')).forEach((tr) => {
+          Array.from((tr as HTMLTableRowElement).cells).forEach((td, i) => { const l = heads[i] ?? ''; if (td.getAttribute('data-label') !== l) td.setAttribute('data-label', l); });
+        });
+      });
+    };
+    const mo = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(run); });
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    run();
+    return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, []);
 }
 export function Pager({ page, limit, total, onPage }: { page: number; limit: number; total: number; onPage: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / limit));
@@ -131,12 +160,30 @@ export function PageHead({ title, children, sub }: { title: string; children?: R
 }
 export function Menu({ label, items, disabled }: { label: ReactNode; items: [string, () => void][]; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!open) return; const h = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, [open]);
+  const [pos, setPos] = useState<React.CSSProperties>({ visibility: 'hidden' });
+  const ref = useRef<HTMLDivElement>(null); const mref = useRef<HTMLDivElement>(null);
+  // place the menu with position:fixed next to its button, flipping up / left so it always stays on screen
+  useLayoutEffect(() => {
+    if (!open) return;
+    const b = ref.current?.getBoundingClientRect(); const m = mref.current; if (!b || !m) return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const w = Math.min(Math.max(200, b.width, m.scrollWidth), vw - 16); const h = m.offsetHeight;
+    const left = Math.min(Math.max(8, b.right - w), vw - w - 8);
+    const up = vh - b.bottom < h + 12 && b.top > vh - b.bottom;
+    setPos(up ? { left, width: w, bottom: vh - b.top + 4, maxHeight: b.top - 12 } : { left, width: w, top: b.bottom + 4, maxHeight: vh - b.bottom - 12 });
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: Event) => { const t = e.target as Node; if (!ref.current?.contains(t) && !mref.current?.contains(t)) setOpen(false); };
+    const away = (e: Event) => { if (!mref.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', out); document.addEventListener('touchstart', out); window.addEventListener('resize', away); window.addEventListener('scroll', away, true); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', out); document.removeEventListener('touchstart', out); window.removeEventListener('resize', away); window.removeEventListener('scroll', away, true); document.removeEventListener('keydown', key); };
+  }, [open]);
   return (
     <div className="pop" ref={ref}>
-      <Button disabled={disabled} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>{label} ▾</Button>
-      {open && <div className="menu" role="menu">{items.map(([l, f]) => <button key={l} role="menuitem" onClick={() => { setOpen(false); f(); }}>{l}</button>)}</div>}
+      <Button disabled={disabled} onClick={() => { setPos({ visibility: 'hidden' }); setOpen(!open); }} aria-haspopup="menu" aria-expanded={open}>{label} ▾</Button>
+      {open && <div className="menu menu-fixed" role="menu" ref={mref} style={pos}>{items.map(([l, f]) => <button key={l} role="menuitem" onClick={() => { setOpen(false); f(); }}>{l}</button>)}</div>}
     </div>);
 }
 

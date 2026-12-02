@@ -28,6 +28,7 @@ export function EditorPage({ kind, id }: { kind: 'template' | 'page'; id: number
   const [zoom, setZoom] = useState(100);
   const [ltab, setLtab] = useState('blocks');
   const [rtab, setRtab] = useState('props');
+  const [mpane, setMpane] = useState('canvas'); // phones show one panel at a time: blocks | canvas | props
   const [save, setSave] = useState<'saved' | 'dirty' | 'saving' | 'error'>('saved');
   const [savedAt, setSavedAt] = useState('');
   const [modal, setModal] = useState<string | null>(null);
@@ -106,7 +107,7 @@ export function EditorPage({ kind, id }: { kind: 'template' | 'page'; id: number
   const copyBlock = () => { if (!selBlock) return; try { localStorage.setItem(CLIP, JSON.stringify([selBlock])); toast('Block copied. Press Ctrl+V to paste.'); } catch { toast('Could not copy', 'error'); } };
   const pasteBlock = () => { let c: string | null = null; try { c = localStorage.getItem(CLIP); } catch { /* */ } if (!c) { toast('Nothing copied yet', 'error'); return; } insert('paste:' + c); };
 
-  const edit = (bid: string) => { setSel(bid); setRtab('props'); setTimeout(() => (document.querySelector('.ed-props [contenteditable="true"], .ed-props input.inp, .ed-props textarea') as HTMLElement | null)?.focus(), 60); };
+  const edit = (bid: string) => { setSel(bid); setRtab('props'); setMpane('props'); setTimeout(() => (document.querySelector('.ed-props [contenteditable="true"], .ed-props input.inp, .ed-props textarea') as HTMLElement | null)?.focus(), 60); };
   const actRef = useRef({ undo, redo, blockAct, copyBlock, pasteBlock, sel }); actRef.current = { undo, redo, blockAct, copyBlock, pasteBlock, sel };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -213,7 +214,7 @@ export function EditorPage({ kind, id }: { kind: 'template' | 'page'; id: number
   const palItem = (payload: string, label: string, icon: string, extra: any = {}, title?: string) => <div key={payload} className="pal-i" draggable={!readOnly} role="button" tabIndex={0} title={title} {...extra}
     onDragStart={(e) => { e.dataTransfer.setData('text/mf', payload); e.dataTransfer.effectAllowed = 'copy'; setTimeout(() => document.querySelector('.ed')?.classList.add('dragging'), 0); }}
     onDragEnd={() => document.querySelector('.ed')?.classList.remove('dragging')}
-    onClick={() => insert(payload)} onKeyDown={(e) => e.key === 'Enter' && insert(payload)}><span style={{ width: 22, textAlign: 'center' }}>{icon}</span><span className="grow">{label}</span>{extra.children}</div>;
+    onClick={() => { insert(payload); setMpane('canvas'); }} onKeyDown={(e) => { if (e.key === 'Enter') { insert(payload); setMpane('canvas'); } }}><span style={{ width: 22, textAlign: 'center' }}>{icon}</span><span className="grow">{label}</span>{extra.children}</div>;
   const selParent = sel ? findBlock(design.blocks, sel)?.parent : undefined;
   const sheetW = mobile ? 375 : s.width ?? 600;
 
@@ -249,7 +250,8 @@ export function EditorPage({ kind, id }: { kind: 'template' | 'page'; id: number
         <Button size="sm" variant={dark ? 'primary' : ''} aria-pressed={dark} aria-label="Dark mode preview" title="Dark-mode preview (Preview tab)" onClick={() => setDark(!dark)}>🌙 Dark</Button>
         <Button size="sm" variant={!mobile ? 'primary' : ''} onClick={() => setMobile(false)}>Desktop</Button><Button size="sm" variant={mobile ? 'primary' : ''} onClick={() => setMobile(true)}>Mobile</Button>
       </div>
-      <div className="ed-body">
+      {mode === 'design' && <div className="seg ed-mpanes m-only" role="tablist" aria-label="Editor panel">{([['blocks', '+ Add blocks'], ['canvas', 'Canvas'], ['props', selBlock ? 'Edit block' : 'Design settings']] as [string, string][]).map(([k, l]) => <button type="button" role="tab" key={k} aria-selected={mpane === k} className={mpane === k ? 'on' : ''} onClick={() => setMpane(k)}>{l}</button>)}</div>}
+      <div className="ed-body" data-pane={mode === 'design' ? mpane : undefined}>
         {mode === 'design' && <>
           <div className="ed-pal" aria-label="Block palette">
             <div className="seg tabs3" role="tablist">{[['blocks', 'Blocks'], ['layout', 'Rows'], ['sections', 'Sections'], ['saved', 'Saved']].map(([k, l]) => <button type="button" role="tab" aria-selected={ltab === k} key={k} className={ltab === k ? 'on' : ''} onClick={() => setLtab(k)}>{l}</button>)}</div>

@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { useCallback, useEffect, useState } from 'react';
 import './styles.css';
 import { api, onUnauth, rank, setAccountId, getAccountId, items, toast } from './api';
-import { AppContext, Badge, Button, Input, Loading, NavIcons, Toasts, useHash, errMsg, Menu, Modal, nav } from './ui';
+import { AppContext, Badge, Button, Input, Loading, NavIcons, Toasts, useHash, errMsg, Menu, Modal, nav, useTableLabels } from './ui';
 import { Dashboard } from './pages/dashboard';
 import { ContactsPage } from './pages/contacts';
 import { AudiencePage } from './pages/audience';
@@ -59,7 +59,7 @@ function Route({ hash }: { hash: string }) {
   if (a === 'inbox') return <InboxPage id={b} />;
   if (a === 'developer') return <DeveloperPage tab={b} />;
   if (a === 'settings') return <SettingsPage tab={b} />;
-  return <div className="page"><h1>Not found</h1><p className="muted">No such screen.</p><a href="#/">Back to dashboard</a></div>;
+  return <div className="card card-b col"><h1>Page not found</h1><p className="muted">This screen does not exist. Check the address, or go back to the dashboard.</p><div><a className="btn primary" href="#/">Back to dashboard</a></div></div>;
 }
 
 function App() {
@@ -68,7 +68,11 @@ function App() {
   const [settings, setSettings] = useState<Record<string, any>>({});
   const [theme, setThemeState] = useState(() => { try { return localStorage.getItem('mf_theme') || 'auto'; } catch { return 'auto'; } });
   const [showAcc, setShowAcc] = useState(false);
+  const [navOpen, setNavOpen] = useState(false); // phone menu (slide-in sidebar)
   const hash = useHash();
+  useTableLabels();
+  useEffect(() => { setNavOpen(false); }, [hash]);
+  useEffect(() => { if (!navOpen) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setNavOpen(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [navOpen]);
 
   const setTheme = (t: string) => { setThemeState(t); try { localStorage.setItem('mf_theme', t); } catch { /* ignore */ } };
   useEffect(() => { const r = document.documentElement; if (theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', theme); }, [theme]);
@@ -108,7 +112,15 @@ function App() {
 
   return (
     <AppContext.Provider value={ctx}>
-      <div className="shell">
+      <div className={`shell ${navOpen ? 'nav-open' : ''}`}>
+        <header className="mtop">
+          <button type="button" className="mtop-btn" aria-label={navOpen ? 'Close menu' : 'Open menu'} aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">{navOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
+          </button>
+          <a className="mtop-brand" href="#/"><img src="/assets/icon-64.png" width={26} height={26} alt="" /><span>Mail<b className="logo-forge">forge</b></span></a>
+          <span className="mtop-page">{NAV.find(([p]) => p === cur)?.[1] ?? ''}</span>
+        </header>
+        {navOpen && <div className="side-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
         <aside className="side" aria-label="Main navigation">
           <div className="brand"><img src="/assets/icon-64.png" width={30} height={30} alt="" /><span>Mail<b className="logo-forge">forge</b></span></div>
           <button className="ws" onClick={() => setShowAcc(true)} aria-label="Switch workspace">
@@ -116,7 +128,7 @@ function App() {
             <div className="grow"><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me?.account?.name}</b><small>{role} · switch ▾</small></div>
           </button>
           <nav className="nav">
-            {NAV.map(([p, l, ic]) => <a key={p} href={'#' + p} className={cur === p ? 'on' : ''} aria-current={cur === p ? 'page' : undefined}>{NavIcons[ic]}<span className="lbl">{l}</span></a>)}
+            {NAV.map(([p, l, ic]) => <a key={p} href={'#' + p} title={l} className={cur === p ? 'on' : ''} aria-current={cur === p ? 'page' : undefined} onClick={() => setNavOpen(false)}>{NavIcons[ic]}<span className="lbl">{l}</span></a>)}
           </nav>
           <div className="foot">
             <span className="avatar">{(me?.user?.name || me?.user?.email || '?').slice(0, 1).toUpperCase()}</span>
@@ -125,7 +137,7 @@ function App() {
           </div>
         </aside>
         <main className="main">
-          {local && <div className="banner" role="status"><span><b>Local mode:</b> emails stay on this machine. They appear in the <a href="#/inbox">Local inbox</a>.</span><a className="right" href="#/settings/delivery">Configure relay</a></div>}
+          {local && <div className="banner" role="status"><span><b>Local mode:</b> emails stay on this machine<span className="banner-long">. They appear in the <a href="#/inbox">Local inbox</a></span>.</span><a className="right" href="#/settings/delivery">Configure relay</a></div>}
           <div className={full ? 'page full' : 'page'} style={full ? { flex: 1, minHeight: 0 } : undefined}><Route hash={hash} /></div>
         </main>
       </div>

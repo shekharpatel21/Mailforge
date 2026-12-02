@@ -54,6 +54,7 @@ export function ContactsPage() {
           <select className="inp" aria-label="Status filter" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
           <select className="inp" aria-label="List filter" value={list} onChange={(e) => { setList(e.target.value); setPage(1); }}><option value="">All lists</option>{lst.map((l: any) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
           <select className="inp" aria-label="Segment filter" value={segment} onChange={(e) => { setSegment(e.target.value); setPage(1); }}><option value="">All segments</option>{items(segs.data).map((l: any) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+          {rows.length > 0 && <label className="chk m-only"><input type="checkbox" checked={all} onChange={() => setSel(all ? new Set() : new Set(rows.map((r) => r.id)))} />Select all on this page</label>}
           {sel.size > 0 && canEdit && <div className="row right"><b>{sel.size} selected</b>
             <Menu label="Add to list" items={lst.map((l: any) => [l.name, () => bulkList(l.id, 'add')] as [string, () => void])} />
             <Menu label="Remove from list" items={lst.map((l: any) => [l.name, () => bulkList(l.id, 'remove')] as [string, () => void])} />

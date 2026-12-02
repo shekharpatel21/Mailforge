@@ -37,7 +37,7 @@ export function Dashboard() {
             <div className="card stat"><div className="l">Bounce rate</div><div className="v">{pct(s?.bounceRate ?? 0)}</div><div className="s">{num(t.bounced ?? 0)} bounced · {num(t.blocked ?? 0)} blocked</div></div>
             <div className="card stat"><div className="l">Contacts</div><div className="v">{contacts.data ? num(totalOf(contacts.data)) : '–'}</div><div className="s">{num(t.unsubscribed ?? 0)} unsubscribed in period</div></div>
           </div>
-          <div className="grid mb" style={{ gridTemplateColumns: '2fr 1fr' }}>
+          <div className="grid g21 mb">
             <div className="card"><div className="card-h"><h3>Activity</h3></div><div className="card-b">
               <LineChart data={series} series={[{ key: 'sent', label: 'Sent', color: 'var(--c1)' }, { key: 'opened', label: 'Opened', color: 'var(--c2)' }, { key: 'clicked', label: 'Clicked', color: 'var(--c3)' }, { key: 'bounced', label: 'Bounced', color: 'var(--c4)' }]} /></div></div>
             <div className="card"><div className="card-h"><h3>Funnel</h3></div><div className="card-b">
